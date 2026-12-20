@@ -3,7 +3,7 @@
 //=============================================================================
 /*:
  * @target MZ
- * @plugindesc v1.051 Adjust the message window.
+ * @plugindesc v1.052 Adjust the message window.
  * @author Takeshi Sunagawa (http://newrpg.seesaa.net/)
  * @url https://newrpg.seesaa.net/article/492543897.html
  *
@@ -245,7 +245,7 @@
 
 /*:ja
  * @target MZ
- * @plugindesc v1.051 メッセージウィンドウを調整する。
+ * @plugindesc v1.052 メッセージウィンドウを調整する。
  * @author 砂川赳（http://newrpg.seesaa.net/）
  * @url https://newrpg.seesaa.net/article/492543897.html
  *
@@ -693,21 +693,31 @@ const _Window_Message_createContents = Window_Message.prototype.createContents;
 Window_Message.prototype.createContents = function() {
     _Window_Message_createContents.apply(this, arguments);
 
+    const normalHeight = mInitialHeight == this.height;
     if (this._windowImageSprite) {
-        // 縦幅が変更されている場合は画像表示の対象外なのでクリアする。
-        // ※想定の縦幅以外はうまく表示できないため
-        if (mInitialHeight != this.height) {
-            this._windowImageSprite.visible = false;
-            // システムの不透明度を設定
-            this.backOpacity = $gameSystem.windowOpacity();
-        } else {
-            this._windowImageSprite.visible = true;
+        this._windowImageSprite.visible = normalHeight;
+    }
+
+    // 背景画像、マスクのどちらを使用した場合も通常時の不透明度に戻す。
+    if (normalHeight) {
+        if (this._originalMessageBackOpacity != null) {
+            this.backOpacity = pWindowOpacity != null ? eval(pWindowOpacity) : this._originalMessageBackOpacity;
+            this._originalMessageBackOpacity = null;
         }
+        return;
+    }
+
+    // 縦幅が変わった状態で再作成されても、最初の不透明度を保持する。
+    if (this._originalMessageBackOpacity == null && (this._windowImageSprite || this._maskSprite)) {
+        this._originalMessageBackOpacity = this.backOpacity;
+    }
+    if (this._windowImageSprite) {
+        this.backOpacity = $gameSystem.windowOpacity();
     }
 
     // 縦幅が変更されている場合はマスクの対象外なのでクリアする。
     // ※想定の縦幅以外はうまく表示できないため
-    if (this._maskSprite && mInitialHeight != this.height) {
+    if (this._maskSprite) {
         this.backSprite().mask = null;
         this._maskSprite.visible = false;
 
