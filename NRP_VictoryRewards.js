@@ -3,7 +3,7 @@
 //=============================================================================
 /*:
  * @target MZ
- * @plugindesc v1.05 Customize the display after a battle victory.
+ * @plugindesc v1.051 Customize the display after a battle victory.
  * @author Takeshi Sunagawa (http://newrpg.seesaa.net/)
  * @url https://newrpg.seesaa.net/article/499138292.html
  *
@@ -233,7 +233,7 @@
 
 /*:ja
  * @target MZ
- * @plugindesc v1.05 戦闘勝利時の表示をカスタマイズします。
+ * @plugindesc v1.051 戦闘勝利時の表示をカスタマイズします。
  * @author 砂川赳（http://newrpg.seesaa.net/）
  * @url https://newrpg.seesaa.net/article/499138292.html
  *
@@ -748,6 +748,16 @@ const pShowBelowMessages = toBoolean(parametersMessagePicture["ShowBelowMessages
  * 【独自】勝利表示の初期化を行う
  */
 Window_Message.prototype.initVictoryRewards = function() {
+    // 通常表示に戻すため、変更前のウィンドウと描画領域を保存
+    const sprite = this.contentsSprite();
+    if (pApplyNotBattle && !this._victoryRewardsOriginal) {
+        this._victoryRewardsOriginal = {
+            x: this.x, y: this.y, width: this.width, height: this.height,
+            contentsWidth: this.contents.width, contentsHeight: this.contents.height,
+            spriteX: sprite.x, spriteY: sprite.y
+        };
+    }
+
     // ウィンドウの変更実行
     const x = setDefault(eval(pWindowX), this.x);
     const y = setDefault(eval(pWindowY), this.y);
@@ -761,16 +771,16 @@ Window_Message.prototype.initVictoryRewards = function() {
 
     // contentsSpriteの位置をウィンドウに合わせる。
     if (pShowAboveWindow && pShowBelowMessages) {
-        this.contentsSprite().x = this.x;
-        this.contentsSprite().y = this.y;
+        sprite.x = this.x;
+        sprite.y = this.y;
     }
 
     // メッセージ用スプライトを位置調整
     if (pAdjustMessageX) {
-        this.contentsSprite().x += pAdjustMessageX;
+        sprite.x += pAdjustMessageX;
     }
     if (pAdjustMessageY) {
-        this.contentsSprite().y += pAdjustMessageY;
+        sprite.y += pAdjustMessageY;
     }
 
     // 初期化終了
@@ -976,11 +986,10 @@ function endGradientSize(win) {
 // メッセージの横幅調整
 // ----------------------------------------------------------------------------
 
+let mTextScale = null;
 if (pMessageFitWidth) {
     // 現在行を保有する文字列
     let mLineText = "";
-    // 文字表示調整用
-    let mTextScale = null;
     // 制御を行わない
     let mNoControl = false;
 
@@ -1090,7 +1099,7 @@ if (pMessageFitWidth) {
     Window_Message.prototype.textWidth = function(text) {
         let width = _Window_Message_textWidth.apply(this, arguments);
 
-        if (mTextScale) {
+        if (mIsRewardsMessage && mTextScale) {
             return width * mTextScale;
         }
 
@@ -1175,10 +1184,40 @@ if (pApplyNotBattle) {
         _Window_Message_terminateMessage.apply(this, arguments);
 
         // フラグをクリア
+        mTextScale = null;
         mIsRewardsMessage = false;
         mIsRewardsMessageInit = false;
         mTempLevelUp = false;
         this._isVictoryReward = false;
+
+        // ウィンドウを閉じない場合はその場で復元
+        if (this._victoryRewardsOriginal && !this.isClosing()) {
+            this.restoreVictoryRewardsWindow();
+        }
+    };
+
+    // 閉じる途中でサイズが変わらないよう、閉じ終わった時か
+    // 次の文章によって閉じる処理が取り消された時に復元する。
+    const _Window_Message_updateClose = Window_Message.prototype.updateClose;
+    Window_Message.prototype.updateClose = function() {
+        _Window_Message_updateClose.apply(this, arguments);
+        if (this._victoryRewardsOriginal && !this._isVictoryReward && !this.isClosing()) {
+            this.restoreVictoryRewardsWindow();
+        }
+    };
+
+    Window_Message.prototype.restoreVictoryRewardsWindow = function() {
+        const original = this._victoryRewardsOriginal;
+        this._victoryRewardsOriginal = null;
+        this.move(original.x, original.y, original.width, original.height);
+        this.createContents();
+        // 他プラグインが描画領域を拡張している場合も元のサイズに戻す。
+        if (this.contents.width != original.contentsWidth || this.contents.height != original.contentsHeight) {
+            this.contents.resize(original.contentsWidth, original.contentsHeight);
+        }
+        const sprite = this.contentsSprite();
+        sprite.x = original.spriteX;
+        sprite.y = original.spriteY;
     };
 }
 
