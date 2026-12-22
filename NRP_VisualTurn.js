@@ -4,7 +4,7 @@
 
 /*:
  * @target MV MZ
- * @plugindesc v2.05 The order of actions is displayed on the battle screen.
+ * @plugindesc v2.06 The order of actions is displayed on the battle screen.
  * @author Takeshi Sunagawa (http://newrpg.seesaa.net/)
  * @url http://newrpg.seesaa.net/article/472840225.html
  *
@@ -371,6 +371,14 @@
  * @desc Displays the identifier(A,B,C..) above the enemy symbol.
  * Also, Change the notation on the enemy selection window.
  * 
+ * @param visualIdSeparator
+ * @text Visual ID Separator
+ * @parent <Enemy Visual ID>
+ * @type string
+ * @default :
+ * @desc Text between the visual ID and the enemy name.
+ * Leave blank for no separator.
+ *
  * @param visualIdSize
  * @parent <Enemy Visual ID>
  * @type number
@@ -440,7 +448,7 @@
 
 /*:ja
  * @target MV MZ
- * @plugindesc v2.05 行動順序を戦闘画面へ表示します。
+ * @plugindesc v2.06 行動順序を戦闘画面へ表示します。
  * @author 砂川赳（http://newrpg.seesaa.net/）
  * @url http://newrpg.seesaa.net/article/472840225.html
  *
@@ -841,6 +849,14 @@
  * @desc 敵シンボルの右下に識別子(A,B,C..)を表示します
  * また、敵選択ウィンドウの表記を併せて変更します。
  * 
+ * @param visualIdSeparator
+ * @text 識別子の区切り文字
+ * @parent <Enemy Visual ID>
+ * @type string
+ * @default :
+ * @desc 識別子と敵名の間に表示する文字列です。
+ * 空欄の場合は区切り文字を表示しません。
+ *
  * @param visualIdSize
  * @text 識別子のサイズ
  * @parent <Enemy Visual ID>
@@ -983,6 +999,7 @@ const pEnemyCutAdjustY = toNumber(parameters["enemyCutAdjustY"], pCutAdjustY);
 const pEnemyMaskImage = setDefault(parameters["enemyMaskImage"]);
 
 const pUseVisualId = toBoolean(parameters["useVisualId"], false);
+const pVisualIdSeparator = parameters["visualIdSeparator"] != null ? parameters["visualIdSeparator"] : ":";
 const pVisualIdSize = toNumber(parameters["visualIdSize"], 0);
 const pVisualIdColor = toNumber(parameters["visualIdColor"], 0);
 const pVisualIdArray = setDefault(parameters["visualIdArray"], "ABCDEFGHIJKLMNOPQRSTUVWXYZ");
@@ -2301,7 +2318,7 @@ if (pUseVisualId) {
     Game_Enemy.prototype.name = function() {
         // 入力中は『A:スライム』というように識別子を付ける
         if (BattleManager.isInputting() && this.visualId()) {
-            return this.visualId() + ":" + this.originalName();
+            return this.visualId() + pVisualIdSeparator + this.originalName();
         }
 
         // それ以外は本来の名称表示
